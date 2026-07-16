@@ -1,0 +1,450 @@
+ <!DOCTYPE html>
+ <html lang="zh-CN">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>减脂增肌营养计算器</title>
+ <style>
+ *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+ :root{
+   --bg:#f0f2f5;
+   --card:#ffffff;
+   --text:#1e293b;
+   --text2:#64748b;
+   --border:#e2e8f0;
+   --primary:#4f46e5;
+   --primary-light:#eef2ff;
+   --cut:#f97316;
+   --cut-bg:#fff7ed;
+   --bulk:#22c55e;
+   --bulk-bg:#f0fdf4;
+   --protein:#e74c3c;
+   --fat:#f59e0b;
+   --carbs:#3b82f6;
+   --radius:16px;
+   --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04)
+ }
+ html{font-size:16px}
+ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;padding:24px 16px}
+ .container{max-width:1100px;margin:0 auto}
+ header{text-align:center;margin-bottom:32px}
+ header h1{font-size:1.75rem;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:10px}
+ header h1 .icon{font-size:1.5rem}
+ header p{color:var(--text2);font-size:.95rem;margin-top:4px}
+ .badge{display:inline-block;font-size:.7rem;font-weight:600;padding:2px 10px;border-radius:20px;background:var(--primary-light);color:var(--primary);margin-bottom:8px;letter-spacing:.3px}
+ .main-grid{display:grid;grid-template-columns:1fr;gap:24px}
+ @media(min-width:860px){.main-grid{grid-template-columns:420px 1fr}}
+ .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;transition:box-shadow .2s}
+ .card-title{font-size:.85rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+ .card-title .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+ .goal-toggle{display:flex;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:24px;position:relative;overflow:hidden}
+ .goal-toggle input{display:none}
+ .goal-toggle label{flex:1;text-align:center;padding:10px 16px;font-size:.9rem;font-weight:600;border-radius:10px;cursor:pointer;transition:all .25s;color:var(--text2);z-index:1;user-select:none;-webkit-tap-highlight-color:transparent}
+ .goal-toggle .slider{position:absolute;top:4px;bottom:4px;border-radius:10px;transition:transform .25s,background .25s;z-index:0}
+ .goal-toggle:has(#goalCut:checked) .slider{left:4px;right:calc(50% + 2px);background:var(--cut-bg);border:2px solid var(--cut)}
+ .goal-toggle:has(#goalCut:checked) label[for=goalCut]{color:var(--cut)}
+ .goal-toggle:has(#goalBulk:checked) .slider{left:calc(50% + 2px);right:4px;background:var(--bulk-bg);border:2px solid var(--bulk)}
+ .goal-toggle:has(#goalBulk:checked) label[for=goalBulk]{color:var(--bulk)}
+ .form-group{margin-bottom:16px}
+ .form-group:last-child{margin-bottom:0}
+ .form-group label{display:block;font-size:.85rem;font-weight:500;margin-bottom:5px;color:var(--text)}
+ .form-group .hint{font-size:.75rem;color:var(--text2);margin-top:3px}
+ .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ .form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+ select,input[type=number],input[type=text]{width:100%;padding:10px 14px;font-size:.9rem;border:1.5px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);transition:border-color .2s,box-shadow .2s;outline:none;font-family:inherit}
+ select:focus,input[type=number]:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+ select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;appearance:none;margin:0}
+ input[type=number]{-moz-appearance:textfield}
+ .readonly-field{padding:10px 14px;font-size:.9rem;border:1.5px dashed var(--border);border-radius:10px;background:var(--bg);color:var(--primary);font-weight:600;min-height:42px;display:flex;align-items:center}
+ .readonly-field span{font-size:.8rem;color:var(--text2);font-weight:400;margin-left:6px}
+ .inputs-card{position:relative}
+ .inputs-card::after{content:'';position:absolute;right:0;top:24px;bottom:24px;width:1px;background:var(--border);display:none}
+ @media(min-width:860px){.inputs-card::after{display:block}}
+ .results-card{display:flex;flex-direction:column}
+ .calories-display{text-align:center;padding:20px 0 16px;border-bottom:1px solid var(--border);margin-bottom:20px}
+ .calories-display .kcal-number{font-size:3rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+ .calories-display .kcal-label{font-size:.85rem;color:var(--text2);margin-top:4px}
+ .calories-display .goal-badge{display:inline-block;font-size:.75rem;font-weight:600;padding:3px 12px;border-radius:20px;margin-top:8px}
+ .goal-badge.cut{background:var(--cut-bg);color:var(--cut)}
+ .goal-badge.bulk{background:var(--bulk-bg);color:var(--bulk)}
+ .macro-list{display:flex;flex-direction:column;gap:12px;margin-bottom:20px}
+ .macro-item{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:var(--bg);transition:transform .15s}
+ .macro-item .color-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+ .macro-item .macro-info{flex:1;min-width:0}
+ .macro-item .macro-name{font-size:.85rem;font-weight:600}
+ .macro-item .macro-grams{font-size:1.2rem;font-weight:700}
+ .macro-item .macro-grams span{font-size:.75rem;font-weight:400;color:var(--text2)}
+ .macro-item .macro-cal{font-size:.78rem;color:var(--text2)}
+ .macro-item .macro-pct{font-size:.8rem;font-weight:600;opacity:.8}
+ .chart-wrapper{display:flex;justify-content:center;margin:8px 0 20px}
+ .chart-wrapper svg{width:180px;height:180px;transform:rotate(-90deg)}
+ .chart-wrapper svg circle{fill:none;stroke-width:28;cx:90;cy:90;r:76;transition:stroke-dasharray .5s ease}
+ .calculation-detail{background:var(--bg);border-radius:12px;padding:16px;margin-top:4px}
+ .calculation-detail .detail-title{font-size:.78rem;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.3px}
+ .detail-row{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0;color:var(--text2)}
+ .detail-row .value{color:var(--text);font-weight:500}
+ .detail-divider{border:none;border-top:1px solid var(--border);margin:6px 0}
+ .food-suggestions{border-top:1px solid var(--border);padding-top:16px;margin-top:auto}
+ .food-suggestions .food-title{font-size:.78rem;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.3px}
+ .food-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+ .food-col{padding:8px 10px;border-radius:8px;background:var(--bg);font-size:.75rem;line-height:1.5}
+ .food-col .food-label{font-weight:600;font-size:.78rem;margin-bottom:3px}
+ .food-col ul{list-style:none;padding:0;color:var(--text2)}
+ .food-col ul li::before{content:'- ';color:var(--text2)}
+ .food-col.protein{border-left:3px solid var(--protein)}
+ .food-col.carbs{border-left:3px solid var(--carbs)}
+ .food-col.fat{border-left:3px solid var(--fat)}
+ @media(max-width:480px){
+   body{padding:16px 12px}
+   header h1{font-size:1.35rem}
+   .card{padding:16px;border-radius:12px}
+   .form-row,.form-row-3{grid-template-columns:1fr}
+   .food-grid{grid-template-columns:1fr}
+   .calories-display .kcal-number{font-size:2.4rem}
+   .chart-wrapper svg{width:140px;height:140px}
+ }
+ .fade-in{animation:fadeIn .35s ease}
+ @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+ .no-select{user-select:none;-webkit-user-select:none}
+ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;outline:none;background:var(--border);margin-top:6px}
+ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--primary);cursor:pointer;border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15);transition:transform .15s}
+ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--primary);cursor:pointer;border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+ </style>
+ </head>
+ <body>
+ <div class="container">
+ 
+ <header>
+   <h1><span class="icon">&#x1F3CB;</span> 减脂增肌 · 营养计算器</h1>
+   <p>输入身体数据，自动计算减脂或增肌所需的每日宏量营养素</p>
+ </header>
+ 
+ <div class="main-grid">
+ 
+ <!-- ===== Input Panel ===== -->
+ <div class="card inputs-card">
+ 
+   <!-- Goal Toggle -->
+   <div class="goal-toggle no-select">
+     <input type="radio" name="goal" id="goalCut" checked>
+     <label for="goalCut">&#x1F525; 减脂</label>
+     <input type="radio" name="goal" id="goalBulk">
+     <label for="goalBulk">&#x1F4AA; 增肌</label>
+     <div class="slider"></div>
+   </div>
+ 
+   <!-- Personal Info -->
+   <div class="card-title"><span class="dot" style="background:var(--primary)"></span> 个人信息</div>
+   <div class="form-row">
+     <div class="form-group">
+       <label for="gender">性别</label>
+       <select id="gender">
+         <option value="male">男性</option>
+         <option value="female">女性</option>
+       </select>
+     </div>
+     <div class="form-group">
+       <label for="age">年龄</label>
+       <input type="number" id="age" value="30" min="10" max="100">
+     </div>
+   </div>
+   <div class="form-row">
+     <div class="form-group">
+       <label for="height">身高 (cm)</label>
+       <input type="number" id="height" value="175" min="100" max="250" step="0.5">
+     </div>
+     <div class="form-group">
+       <label for="weight">体重 (kg)</label>
+       <input type="number" id="weight" value="75" min="20" max="300" step="0.1">
+     </div>
+   </div>
+ 
+   <!-- Body Composition -->
+   <div class="card-title" style="margin-top:20px"><span class="dot" style="background:var(--primary)"></span> 身体成分</div>
+   <div class="form-group">
+     <label for="bodyFat">体脂率 (%)</label>
+     <input type="range" id="bodyFatSlider" min="5" max="50" value="20" step="0.5">
+     <div style="display:flex;justify-content:space-between;font-size:.75rem;color:var(--text2);margin-top:2px">
+       <span id="bodyFatDisplay">20%</span>
+       <span id="fatMassDisplay">脂肪 15.0 kg</span>
+     </div>
+   </div>
+   <div class="form-group">
+     <label for="lbm">瘦体重 (LBM)</label>
+     <div class="readonly-field" id="lbmDisplay">60.0 <span>kg</span></div>
+   </div>
+ 
+  <!-- Activity Level -->
+  <div class="card-title" style="margin-top:20px"><span class="dot" style="background:var(--primary)"></span> 活动水平</div>
+  <div class="form-group">
+    <select id="activity">
+      <option value="1.2">久坐 — 几乎不运动</option>
+      <option value="1.375">轻度活动 — 每周 1-3 天</option>
+      <option value="1.55" selected>中度活动 — 每周 3-5 天</option>
+      <option value="1.725">积极活动 — 每周 6-7 天</option>
+      <option value="1.9">高强度 — 体力劳动 / 每天训练</option>
+    </select>
+    <div class="hint">每周运动天数包括力量训练和有氧</div>
+  </div>
+
+   <!-- Calorie Adjustment -->
+   <div class="card-title" style="margin-top:20px"><span class="dot" style="background:var(--primary)"></span> 热量调节</div>
+   <div class="form-group">
+     <label for="calAdjust" id="adjustLabel">减脂热量缺口 (kcal/天)</label>
+     <input type="number" id="calAdjust" value="400" min="0" max="2000" step="50">
+     <div class="hint" id="adjustHint">建议范围 200-800 kcal，根据每周体重变化逐步调整</div>
+   </div>
+ 
+</div>
+ 
+ <!-- ===== Results Panel ===== -->
+ <div class="card results-card">
+   <div class="calories-display" id="caloriesDisplay">
+     <div class="badge" id="goalLabelBadge">&#x1F525; 减脂方案</div>
+     <div class="kcal-number" id="totalCalories">2,450</div>
+     <div class="kcal-label">每日目标热量 (kcal)</div>
+     <div class="goal-badge cut" id="deficitBadge">&#x25BC; 热量缺口 400 kcal</div>
+   </div>
+ 
+   <!-- Macro Breakdown -->
+   <div class="macro-list" id="macroList">
+     <div class="macro-item fade-in">
+       <div class="color-dot" style="background:var(--protein)"></div>
+       <div class="macro-info">
+         <div class="macro-name">蛋白质 Protein</div>
+         <div class="macro-grams" id="proteinGrams">180 <span>g</span></div>
+         <div class="macro-cal" id="proteinCal">720 kcal</div>
+       </div>
+       <div class="macro-pct" id="proteinPct" style="color:var(--protein)">29%</div>
+     </div>
+     <div class="macro-item fade-in">
+       <div class="color-dot" style="background:var(--fat)"></div>
+       <div class="macro-info">
+         <div class="macro-name">脂肪 Fat</div>
+         <div class="macro-grams" id="fatGrams">75 <span>g</span></div>
+         <div class="macro-cal" id="fatCal">675 kcal</div>
+       </div>
+       <div class="macro-pct" id="fatPct" style="color:var(--fat)">28%</div>
+     </div>
+     <div class="macro-item fade-in">
+       <div class="color-dot" style="background:var(--carbs)"></div>
+       <div class="macro-info">
+         <div class="macro-name">碳水化合物 Carbs</div>
+         <div class="macro-grams" id="carbsGrams">264 <span>g</span></div>
+         <div class="macro-cal" id="carbsCal">1055 kcal</div>
+       </div>
+       <div class="macro-pct" id="carbsPct" style="color:var(--carbs)">43%</div>
+     </div>
+   </div>
+ 
+   <!-- Donut Chart -->
+   <div class="chart-wrapper">
+     <svg viewBox="0 0 180 180">
+       <circle id="bgCircle" cx="90" cy="90" r="76" stroke="var(--bg)" stroke-width="28"/>
+       <circle id="proteinArc" cx="90" cy="90" r="76" stroke="var(--protein)" stroke-width="28" stroke-linecap="round" stroke-dasharray="0 477.5" style="transition:stroke-dasharray .6s ease"/>
+       <circle id="fatArc" cx="90" cy="90" r="76" stroke="var(--fat)" stroke-width="28" stroke-linecap="round" stroke-dasharray="0 477.5" style="transition:stroke-dasharray .6s ease"/>
+       <circle id="carbsArc" cx="90" cy="90" r="76" stroke="var(--carbs)" stroke-width="28" stroke-linecap="round" stroke-dasharray="0 477.5" style="transition:stroke-dasharray .6s ease"/>
+     </svg>
+   </div>
+ 
+   <!-- Calculation Detail -->
+   <div class="calculation-detail">
+     <div class="detail-title">&#x1F4D0; 计算依据</div>
+     <div class="detail-row"><span>基础代谢率 (BMR)</span><span class="value" id="bmrValue">1,695 kcal</span></div>
+     <div class="detail-row"><span>活动系数</span><span class="value" id="activityValue">1.55x</span></div>
+     <div class="detail-row"><span>总消耗 (TDEE)</span><span class="value" id="tdeeValue">2,628 kcal</span></div>
+     <hr class="detail-divider">
+     <div class="detail-row"><span id="adjustmentLabel">热量缺口 (减脂)</span><span class="value" id="adjustmentValue">-400 kcal</span></div>
+     <div class="detail-row" style="font-weight:600;color:var(--text)"><span>目标热量</span><span class="value" id="targetCalValue">2,228 kcal</span></div>
+     <hr class="detail-divider">
+     <div class="detail-row"><span>蛋白质系数</span><span class="value" id="proteinCoeff">2.6 g/kg LBM</span></div>
+     <div class="detail-row"><span>脂肪系数</span><span class="value" id="fatCoeff">1.0 g/kg 体重</span></div>
+     <div class="detail-row"><span>碳水量为填入剩余热量</span><span class="value" id="carbsNote"></span></div>
+   </div>
+ 
+   <!-- Food Suggestions -->
+   <div class="food-suggestions">
+     <div class="food-title">&#x1F372; 推荐食物来源</div>
+     <div class="food-grid">
+       <div class="food-col protein">
+         <div class="food-label" style="color:var(--protein)">&#x1F969; 蛋白质</div>
+         <ul>
+           <li>鸡胸肉 / 瘦牛肉</li>
+           <li>鱼 / 虾 / 海鲜</li>
+           <li>鸡蛋 / 蛋清</li>
+           <li>希腊酸奶 / 茅屋芝士</li>
+           <li>乳清蛋白 / 大豆蛋白</li>
+         </ul>
+       </div>
+       <div class="food-col carbs">
+         <div class="food-label" style="color:var(--carbs)">&#x1F33E; 碳水</div>
+         <ul>
+           <li>燕麦 / 糙米 / 藜麦</li>
+           <li>红薯 / 紫薯 / 南瓜</li>
+           <li>全麦面包 / 意面</li>
+           <li>豆类 / 鹰嘴豆</li>
+           <li>水果 / 蔬菜</li>
+         </ul>
+       </div>
+       <div class="food-col fat">
+         <div class="food-label" style="color:var(--fat)">&#x1F9C8; 脂肪</div>
+         <ul>
+           <li>橄榄油 / 牛油果</li>
+           <li>坚果 / 杏仁酱</li>
+           <li>三文鱼 / 鱼油</li>
+           <li>蛋黄 (1-2个/天)</li>
+           <li>椰子 / 黑巧克力 85%+</li>
+         </ul>
+       </div>
+     </div>
+   </div>
+ 
+ </div>
+ 
+ </div>
+ </div>
+ 
+ <script>
+ const circumference = 2 * Math.PI * 76;
+ const $ = id => document.getElementById(id);
+ 
+ function calc() {
+   const gender = $('gender').value;
+   const age = parseFloat($('age').value) || 30;
+   const height = parseFloat($('height').value) || 175;
+   const weight = parseFloat($('weight').value) || 75;
+   const bf = parseFloat($('bodyFatSlider').value) || 20;
+   const activity = parseFloat($('activity').value) || 1.55;
+   const isCut = $('goalCut').checked;
+ 
+   const lbm = weight * (1 - bf / 100);
+   const fm = weight - lbm;
+ 
+   // BMR (Mifflin-St Jeor)
+   let bmr;
+   if (gender === 'male') {
+     bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+   } else {
+     bmr = 10 * weight + 6.25 * height - 5 * age - 161;
+   }
+ 
+  const tdee = bmr * activity;
+   const calAdjustVal = parseFloat($('calAdjust').value) || 400;
+   const deficit = isCut ? calAdjustVal : 0;
+   const surplus = isCut ? 0 : calAdjustVal;
+  const targetCal = isCut ? tdee - deficit : tdee + surplus;
+ 
+   // Macros
+   const proteinPerLBM = isCut ? 2.6 : 2.2;
+   const fatPerBW = isCut ? 1.0 : 0.8;
+   const proteinG = Math.round(proteinPerLBM * lbm);
+   const fatG = Math.round(fatPerBW * weight);
+   const proteinCal = proteinG * 4;
+   const fatCal = fatG * 9;
+   const carbsCal = Math.max(0, targetCal - proteinCal - fatCal);
+   const carbsG = Math.round(carbsCal / 4);
+   const totalMacroCal = proteinCal + fatCal + carbsCal;
+ 
+   // Percentages
+   const pPct = totalMacroCal > 0 ? Math.round(proteinCal / totalMacroCal * 100) : 0;
+   const fPct = totalMacroCal > 0 ? Math.round(fatCal / totalMacroCal * 100) : 0;
+   const cPct = totalMacroCal > 0 ? Math.round(carbsCal / totalMacroCal * 100) : 0;
+ 
+   // Update DOM
+   const isCutActive = isCut;
+   const goalText = isCutActive ? '减脂方案' : '增肌方案';
+   const goalIcon = isCutActive ? '\u{1F525}' : '\u{1F4AA}';
+   $('goalLabelBadge').textContent = goalIcon + ' ' + goalText;
+ 
+   $('totalCalories').textContent = Math.round(targetCal).toLocaleString();
+ 
+   const badge = $('deficitBadge');
+   if (isCutActive) {
+     badge.textContent = '\u25BC 热量缺口 ' + deficit + ' kcal';
+     badge.className = 'goal-badge cut';
+   } else {
+     badge.textContent = '\u25B2 热量盈余 ' + surplus + ' kcal';
+     badge.className = 'goal-badge bulk';
+   }
+ 
+   // Macro items
+   $('proteinGrams').innerHTML = proteinG + ' <span>g</span>';
+   $('proteinCal').textContent = proteinCal.toLocaleString() + ' kcal';
+   $('proteinPct').textContent = pPct + '%';
+ 
+   $('fatGrams').innerHTML = fatG + ' <span>g</span>';
+   $('fatCal').textContent = fatCal.toLocaleString() + ' kcal';
+   $('fatPct').textContent = fPct + '%';
+ 
+   $('carbsGrams').innerHTML = carbsG + ' <span>g</span>';
+   $('carbsCal').textContent = carbsCal.toLocaleString() + ' kcal';
+   $('carbsPct').textContent = cPct + '%';
+ 
+   // Body fat display
+   $('bodyFatDisplay').textContent = bf + '%';
+   $('fatMassDisplay').textContent = '\u8102\u80aa ' + fm.toFixed(1) + ' kg';
+   $('lbmDisplay').innerHTML = lbm.toFixed(1) + ' <span>kg</span>';
+ 
+   // Calculation detail
+   $('bmrValue').textContent = Math.round(bmr).toLocaleString() + ' kcal';
+   $('activityValue').textContent = activity + 'x';
+   $('tdeeValue').textContent = Math.round(tdee).toLocaleString() + ' kcal';
+   if (isCutActive) {
+     $('adjustmentLabel').textContent = '\u70ED\u91CF\u7F3A\u53E3 (\u51CF\u8102)';
+     $('adjustmentValue').textContent = '-' + deficit + ' kcal';
+   } else {
+     $('adjustmentLabel').textContent = '\u70ED\u91CF\u76C8\u4F59 (\u589E\u808C)';
+     $('adjustmentValue').textContent = '+' + surplus + ' kcal';
+   }
+   $('targetCalValue').textContent = Math.round(targetCal).toLocaleString() + ' kcal';
+   $('proteinCoeff').textContent = proteinPerLBM + ' g/kg LBM';
+  $('fatCoeff').textContent = fatPerBW + ' g/kg \u4F53\u91CD';
+ 
+   // Update adjustment label
+   if (isCutActive) {
+     $('adjustLabel').textContent = '\u51CF\u8102\u70ED\u91CF\u7F3A\u53E3 (kcal/\u5929)';
+     $('adjustHint').textContent = '\u5EFA\u8BAE\u8303\u56F4 200-800 kcal\uFF0C\u6839\u636E\u6BCF\u5468\u4F53\u91CD\u53D8\u5316\u9010\u6B65\u8C03\u6574';
+   } else {
+     $('adjustLabel').textContent = '\u589E\u808C\u70ED\u91CF\u76C8\u4F59 (kcal/\u5929)';
+     $('adjustHint').textContent = '\u5EFA\u8BAE\u8303\u56F4 200-600 kcal\uFF0C\u6839\u636E\u6BCF\u5468\u4F53\u91CD\u53D8\u5316\u9010\u6B65\u8C03\u6574';
+   }
+
+  // Donut chart
+   const total = Math.max(targetCal, 1);
+   const proteinDash = (proteinCal / total) * circumference;
+   const fatDash = (fatCal / total) * circumference;
+   const carbsDash = (carbsCal / total) * circumference;
+ 
+   let pOffset = 0;
+   let fOffset = proteinDash;
+   let cOffset = proteinDash + fatDash;
+ 
+   $('proteinArc').setAttribute('stroke-dasharray', proteinDash.toFixed(1) + ' ' + (circumference - proteinDash).toFixed(1));
+   $('fatArc').setAttribute('stroke-dasharray', fatDash.toFixed(1) + ' ' + (circumference - fatDash).toFixed(1));
+   $('fatArc').setAttribute('stroke-dashoffset', (-fOffset).toFixed(1));
+   $('carbsArc').setAttribute('stroke-dasharray', carbsDash.toFixed(1) + ' ' + (circumference - carbsDash).toFixed(1));
+   $('carbsArc').setAttribute('stroke-dashoffset', (-cOffset).toFixed(1));
+ }
+ 
+ // Wire inputs
+ ['gender','age','height','weight','activity'].forEach(id => {
+   $(id).addEventListener('change', calc);
+   $(id).addEventListener('input', calc);
+ });
+ $('bodyFatSlider').addEventListener('input', function() {
+   document.getElementById('bodyFatDisplay').textContent = this.value + '%';
+   calc();
+ });
+ $('calAdjust').addEventListener('input', calc);
+ $('calAdjust').addEventListener('change', calc);
+document.querySelectorAll('input[name="goal"]').forEach(el => {
+  el.addEventListener('change', calc);
+});
+ 
+ // Initial render with animation delay
+ setTimeout(calc, 100);
+ </script>
+ </body>
+ </html>
